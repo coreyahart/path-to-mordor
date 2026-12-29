@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Road to Mount Doom</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#d9ccab;--card:#ece2c4;--ink:#33261a;--a:#8c2f1b;--b:#2f5566;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#1d1913;--card:#2b251b;--ink:#eadfc0;--a:#e0795c;--b:#82b7cc}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#1d1913;--card:#2b251b;--ink:#eadfc0;--a:#e0795c;--b:#82b7cc}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 'IM Fell English',Georgia,serif}
+main{max-width:30rem;margin:auto;padding:14px}
+h1,h2{font-family:'IM Fell English SC',Georgia,serif;font-weight:400;text-align:center;margin:.3em 0}
+svg{width:100%;display:block;border:3px double #5a4329;background:radial-gradient(#efe3bd 55%,#cbb27c)}
+svg text{font:15px 'IM Fell English SC',Georgia,serif;fill:#33261a;paint-order:stroke;stroke:#e9dcb4;stroke-width:4px}
+section{background:var(--card);border:1px solid var(--ink);padding:10px 14px;margin-top:12px}
+input,select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--ink);padding:7px;min-width:0;box-sizing:border-box}
+.row{display:flex;gap:6px;flex-wrap:wrap}.row>*{flex:1}
+button{cursor:pointer}ul{list-style:none;padding:0;margin:0}li{display:flex;justify-content:space-between;gap:8px;padding:4px 0}
+li button{padding:0 8px}progress{width:100%;height:10px}
+.p0{color:var(--a);accent-color:var(--a)}.p1{color:var(--b);accent-color:var(--b)}
+</style>
+</head>
+<body>
+<main>
+<h1>The Road to Mount Doom</h1>
+<svg id="map" viewBox="0 0 400 640" role="img" aria-label="Map of the quest with the Fellowship’s position marked">
+<g fill="none" stroke="#6b5236" stroke-width="1.5">
+<path d="M225 150l18-34 16 30 17-40 19 42M240 215l19-38 15 32 18-30 14 28M222 285l17-35 18 35 14-26 16 28"/>
+<path d="M300 40c-30 70 40 120 20 190s-70 90-40 170" stroke="#4d7480" stroke-width="3"/>
+<path d="M30 250q8-18 16 0q8-18 16 0M55 285q8-18 16 0q8-18 16 0M35 320q8-18 16 0"/>
+<path d="M95 465h14m-7 0v-9M130 485h14m-7 0v-10M75 490h14m-7 0v-8"/>
+<path d="M190 640l-15-60 22-32 6 30 24-36 14 34 30-40 16 30 28-42 17 36 30-30 18 25"/>
+<path d="M268 628l28-62h14l30 62" fill="#b9906a"/><path d="M298 560q-14-18 4-28t0-26" stroke="#8c2f1b"/>
+</g>
+<g id="road"></g><g id="stops"></g><g id="marks"></g>
+</svg>
+<p id="status" role="status" style="text-align:center">Opening the Red Book…</p>
+<section id="login" hidden><h2>Sign in</h2><div class="row"><input id="email" type="email" autocomplete="username" placeholder="Email" aria-label="Email"><input id="pass" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="go">Sign in</button></div></section>
+<div id="walkers"></div>
+<section>
+<h2>Log miles</h2>
+<div class="row"><select id="who" aria-label="Walker"></select><input id="miles" type="number" min="0.01" max="100" step="0.01" placeholder="Miles" aria-label="Miles"><input id="date" type="date" aria-label="Date"></div>
+<div class="row" style="margin-top:6px"><button id="add" disabled>Add miles</button></div>
+</section>
+<section><h2>Recent walks</h2><ul id="log"></ul></section>
+<section><h2>Walkers’ names</h2><div class="row"><input id="n0" maxlength="20" aria-label="First name"><input id="n1" maxlength="20" aria-label="Second name"><button id="save" disabled>Save names</button></div></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+const S=[['Bag End',0,60,60],['Bree',135,150,85],['Rivendell',458,260,75],['Moria',798,205,220],['Amon Hen',1309,240,345],['Dead Marshes',1466,110,425],['Morannon',1505,190,490],['Shelob’s Lair',1662,120,570],['Mount Doom',1779,303,562]];
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent.appendChild(e);return e}
+const legs=S.slice(1).map((s,i)=>{const p=S[i],mx=(p[2]+s[2])/2+(i%2?22:-22),my=(p[3]+s[3])/2+18;
+return el('path',{d:`M${p[2]} ${p[3]}Q${mx} ${my} ${s[2]} ${s[3]}`,fill:'none',stroke:'#4a3420','stroke-width':2.5,'stroke-dasharray':'6 5'},$('road'))});
+S.forEach(([n,m,x,y],i)=>{el('circle',{cx:x,cy:y,r:5,fill:'#33261a'},$('stops'));
+const t=el('text',{x:Math.min(Math.max(x,55),345),y:i==8?y+52:y-12,'text-anchor':'middle'},$('stops'));t.textContent=n});
+function at(m){let i=0;while(i<7&&m>S[i+1][1])i++;const f=Math.min(1,(m-S[i][1])/(S[i+1][1]-S[i][1]));return legs[i].getPointAtLength(f*legs[i].getTotalLength())}
+let names=['Corey','My love'],walks=[],db=null;
+const fmt=n=>(Math.round(n*100)/100).toLocaleString();
+function draw(){
+$('marks').textContent='';$('walkers').textContent='';
+const sel=$('who').value;$('who').textContent='';
+const sum=i=>walks.filter(w=>w.who===i).reduce((a,w)=>a+w.miles,0);
+const total=Math.round((sum(0)+sum(1))*100)/100,next=S.find(s=>s[1]>total);
+const p=at(total);
+el('circle',{cx:p.x,cy:p.y,r:10,fill:'#8c2f1b',stroke:'#fff3cf','stroke-width':3},$('marks'));
+const sec=document.createElement('section');sec.className='p0';
+const h=document.createElement('h2');h.textContent=`The Fellowship: ${fmt(total)} of 1,779 miles`;
+const bar=document.createElement('progress');bar.max=1779;bar.value=total;bar.setAttribute('aria-label','Fellowship progress');
+const d=document.createElement('div');d.textContent=next?`${fmt(next[1]-total)} miles to ${next[0]}`:'The Ring is destroyed. You made it!';
+const c=document.createElement('div');c.textContent=names.map((n,i)=>`${n}: ${fmt(sum(i))} mi`).join(', ');
+sec.append(h,bar,d,c);$('walkers').appendChild(sec);
+names.forEach((name,i)=>$('who').add(new Option(name,i)));
+$('who').value=sel||0;
+$('log').textContent='';
+[...walks].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,15).forEach(w=>{
+const li=document.createElement('li'),s=document.createElement('span'),x=document.createElement('button');
+s.textContent=`${w.date}, ${names[w.who]}, ${fmt(w.miles)} mi`;x.textContent='Remove';
+x.onclick=()=>{if(x.textContent==='Remove'){x.textContent='Tap to confirm';return}db.doc('walks/'+w.id).delete().catch(fail)};
+li.append(s,x);$('log').appendChild(li)});
+if(!walks.length)$('log').textContent='No walks yet. The road starts at your door.';
+}
+const fail=()=>$('status').textContent='That didn’t save. Check that you have permission to edit, then try again.';
+const d0=new Date();$('date').value=new Date(d0-d0.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+draw();
+$('add').onclick=async()=>{const miles=+$('miles').value,date=$('date').value;
+if(!(miles>0&&miles<=100)||!date){$('status').textContent='Enter a date and between 0 and 100 miles.';return}
+$('add').disabled=true;
+try{await db.doc('walks/w'+Date.now()+Math.floor(Math.random()*1e4)).set({who:+$('who').value,miles,date});$('miles').value='';$('status').textContent='Miles added.'}catch(e){fail()}
+$('add').disabled=false};
+$('save').onclick=()=>db.doc('meta/names').set({a:$('n0').value.trim()||names[0],b:$('n1').value.trim()||names[1]}).then(()=>$('status').textContent='Names saved.').catch(fail);
+const SUPABASE_URL='PASTE_PROJECT_URL';
+const SUPABASE_KEY='PASTE_PUBLISHABLE_KEY';
+async function start(){
+if(!window.supabase||SUPABASE_URL.startsWith('PASTE')){$('status').textContent='Setup needed: add your Supabase URL and key, then reload.';return}
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const check=r=>{if(r.error)throw r.error;return r};
+async function load(){
+const [w,m]=await Promise.all([sb.from('walks').select('*'),sb.from('meta').select('*')]);
+if(w.error||m.error){$('status').textContent='Couldn’t load your walks. Reload to try again.';return}
+walks=w.data.map(r=>({...r,miles:+r.miles}));
+if(m.data[0])names=[m.data[0].a,m.data[0].b];
+if(document.activeElement.id[0]!=='n'){$('n0').value=names[0];$('n1').value=names[1]}
+$('add').disabled=$('save').disabled=false;$('status').textContent='';draw()}
+db={doc:path=>{const [table,id]=path.split('/');return{
+set:async v=>{check(await sb.from(table).upsert({id,...v}));await load()},
+delete:async()=>{check(await sb.from(table).delete().eq('id',id));await load()}}}};
+let live=false;
+async function enter(session){
+$('login').hidden=!!session;
+if(!session){$('status').textContent='Sign in to see your journey.';return}
+await load();
+if(live)return;live=true;
+sb.channel('road').on('postgres_changes',{event:'*',schema:'public'},load).subscribe();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()})}
+$('go').onclick=async()=>{const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pass').value});
+if(error)$('status').textContent='Sign in failed. Check your email and password.';else enter(data.session)};
+enter((await sb.auth.getSession()).data.session)}
+start();
+</script>
+</body>
+</html>
