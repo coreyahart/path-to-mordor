@@ -41,15 +41,13 @@ li button{padding:0 8px}progress{width:100%;height:10px}
 <p id="status" role="status" style="text-align:center">Opening the Red Book…</p>
 <section id="login" hidden><h2>Sign in</h2><div class="row"><input id="email" type="email" autocomplete="username" placeholder="Email" aria-label="Email"><input id="pass" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="go">Sign in</button></div></section>
 <div id="walkers"></div>
-<section>
-<h2>Log miles</h2>
-<div class="row"><select id="who" aria-label="Walker"></select><input id="miles" type="number" min="0.01" max="100" step="0.01" placeholder="Miles" aria-label="Miles"><input id="date" type="date" aria-label="Date"></div>
-<div class="row" style="margin-top:6px"><button id="add" disabled>Add miles</button></div>
-</section>
+<section class="p0"><h2 id="name0">Corey</h2><div id="sum0" style="text-align:center">0 miles</div><div class="row"><input id="miles0" type="number" min="0.01" max="100" step="0.01" placeholder="Miles" aria-label="Miles, walker 1"><input id="date0" type="date" aria-label="Date, walker 1"></div><div class="row" style="margin-top:6px"><button id="add0" disabled>Add miles</button></div></section>
+<section class="p1"><h2 id="name1">My love</h2><div id="sum1" style="text-align:center">0 miles</div><div class="row"><input id="miles1" type="number" min="0.01" max="100" step="0.01" placeholder="Miles" aria-label="Miles, walker 2"><input id="date1" type="date" aria-label="Date, walker 2"></div><div class="row" style="margin-top:6px"><button id="add1" disabled>Add miles</button></div></section>
 <section><h2>Recent walks</h2><ul id="log"></ul></section>
 <section><h2>Walkers’ names</h2><div class="row"><input id="n0" maxlength="20" aria-label="First name"><input id="n1" maxlength="20" aria-label="Second name"><button id="save" disabled>Save names</button></div></section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
 <script>
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 const S=[['Bag End',0,60,60],['Bree',135,150,85],['Rivendell',458,260,75],['Moria',798,205,220],['Amon Hen',1309,240,345],['Dead Marshes',1466,110,425],['Morannon',1505,190,490],['Shelob’s Lair',1662,120,570],['Mount Doom',1779,303,562]];
@@ -63,7 +61,7 @@ let names=['Corey','My love'],walks=[],db=null;
 const fmt=n=>(Math.round(n*100)/100).toLocaleString();
 function draw(){
 $('marks').textContent='';$('walkers').textContent='';
-const sel=$('who').value;$('who').textContent='';
+names.forEach((n,i)=>$('name'+i).textContent=n);
 const sum=i=>walks.filter(w=>w.who===i).reduce((a,w)=>a+w.miles,0);
 const total=Math.round((sum(0)+sum(1))*100)/100,next=S.find(s=>s[1]>total);
 const p=at(total);
@@ -72,10 +70,8 @@ const sec=document.createElement('section');sec.className='p0';
 const h=document.createElement('h2');h.textContent=`The Fellowship: ${fmt(total)} of 1,779 miles`;
 const bar=document.createElement('progress');bar.max=1779;bar.value=total;bar.setAttribute('aria-label','Fellowship progress');
 const d=document.createElement('div');d.textContent=next?`${fmt(next[1]-total)} miles to ${next[0]}`:'The Ring is destroyed. You made it!';
-const c=document.createElement('div');c.textContent=names.map((n,i)=>`${n}: ${fmt(sum(i))} mi`).join(', ');
-sec.append(h,bar,d,c);$('walkers').appendChild(sec);
-names.forEach((name,i)=>$('who').add(new Option(name,i)));
-$('who').value=sel||0;
+[0,1].forEach(i=>$('sum'+i).textContent=`${fmt(sum(i))} miles contributed`);
+sec.append(h,bar,d);$('walkers').appendChild(sec);
 $('log').textContent='';
 [...walks].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,15).forEach(w=>{
 const li=document.createElement('li'),s=document.createElement('span'),x=document.createElement('button');
@@ -85,18 +81,16 @@ li.append(s,x);$('log').appendChild(li)});
 if(!walks.length)$('log').textContent='No walks yet. The road starts at your door.';
 }
 const fail=()=>$('status').textContent='That didn’t save. Check that you have permission to edit, then try again.';
-const d0=new Date();$('date').value=new Date(d0-d0.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const d0=new Date();[0,1].forEach(i=>$('date'+i).value=new Date(d0-d0.getTimezoneOffset()*6e4).toISOString().slice(0,10));
 draw();
-$('add').onclick=async()=>{const miles=+$('miles').value,date=$('date').value;
+[0,1].forEach(i=>$('add'+i).onclick=async()=>{const miles=+$('miles'+i).value,date=$('date'+i).value,btn=$('add'+i);
 if(!(miles>0&&miles<=100)||!date){$('status').textContent='Enter a date and between 0 and 100 miles.';return}
-$('add').disabled=true;
-try{await db.doc('walks/w'+Date.now()+Math.floor(Math.random()*1e4)).set({who:+$('who').value,miles,date});$('miles').value='';$('status').textContent='Miles added.'}catch(e){fail()}
-$('add').disabled=false};
+btn.disabled=true;
+try{await db.doc('walks/w'+Date.now()+Math.floor(Math.random()*1e4)).set({who:i,miles,date});$('miles'+i).value='';$('status').textContent='Miles added.'}catch(e){fail()}
+btn.disabled=false});
 $('save').onclick=()=>db.doc('meta/names').set({a:$('n0').value.trim()||names[0],b:$('n1').value.trim()||names[1]}).then(()=>$('status').textContent='Names saved.').catch(fail);
-const SUPABASE_URL='PASTE_PROJECT_URL';
-const SUPABASE_KEY='PASTE_PUBLISHABLE_KEY';
 async function start(){
-if(!window.supabase||SUPABASE_URL.startsWith('PASTE')){$('status').textContent='Setup needed: add your Supabase URL and key, then reload.';return}
+if(!window.supabase||typeof SUPABASE_URL==='undefined'||SUPABASE_URL.startsWith('PASTE')){$('status').textContent='Setup needed: add your Supabase URL and key to config.js, then reload.';return}
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const check=r=>{if(r.error)throw r.error;return r};
 async function load(){
@@ -105,7 +99,7 @@ if(w.error||m.error){$('status').textContent='Couldn’t load your walks. Reload
 walks=w.data.map(r=>({...r,miles:+r.miles}));
 if(m.data[0])names=[m.data[0].a,m.data[0].b];
 if(document.activeElement.id[0]!=='n'){$('n0').value=names[0];$('n1').value=names[1]}
-$('add').disabled=$('save').disabled=false;$('status').textContent='';draw()}
+$('add0').disabled=$('add1').disabled=$('save').disabled=false;$('status').textContent='';draw()}
 db={doc:path=>{const [table,id]=path.split('/');return{
 set:async v=>{check(await sb.from(table).upsert({id,...v}));await load()},
 delete:async()=>{check(await sb.from(table).delete().eq('id',id));await load()}}}};
